@@ -6,11 +6,11 @@ services:
       - --collation-server=utf8mb4_0900_ai_ci
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Copia .env.example a .env}
-      MYSQL_DATABASE: mckingya
+      MYSQL_DATABASE: 5to_McKingYa
     ports:
       - "3307:3306"
     volumes:
-      - mckingya_mysql_data:/var/lib/mysql
+      - 5to_McKingYa_mysql_data:/var/lib/mysql
     healthcheck:
       test:
         [
@@ -22,4 +22,4 @@ services:
       retries: 20
 
 volumes:
-  mckingya_mysql_data:
+  5to_McKingYa_mysql_data:

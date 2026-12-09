@@ -60,7 +60,15 @@ La configuración de ejemplo para la futura conexión está en `src/ProyectoMini
 
 ## Iniciar MySQL y preparar la base
 
-En la raíz del repositorio, crear la configuración local de Docker Compose:
+Para inicializar el MySQL local compartido del laboratorio, ejecuta el script equivalente al de Gran-DT12:
+
+```bash
+./scriptsBD/init_db.sh
+```
+
+Por defecto conecta por socket local como `5to_agbd`, crea `5to_McKingYa` si no existe, aplica los cuatro scripts y pide la contraseña sin mostrarla. La contraseña no está guardada en el código; para una ejecución no interactiva, puedes pasarla mediante `DB_PASSWORD`. El script no elimina ni modifica bases que ya tengan tablas: úsalo con una base vacía. Puedes cambiar la conexión mediante `DB_NAME`, `DB_USER`, `DB_HOST`, `DB_PORT` y `DB_PROTOCOL`; usa `DB_PROTOCOL=tcp` para conectarte por TCP.
+
+Como alternativa, puedes usar una instancia aislada MySQL 8.4.13 con Docker Compose. En la raíz del repositorio, crea la configuración local:
 
 ```bash
 cp .env.example .env
@@ -72,7 +80,7 @@ El valor inicial de `.env` es solo para desarrollo local. No lo uses en producci
 docker compose up -d --wait mysql
 ```
 
-Compose crea la base vacía `mckingya`. Aplica los scripts **en este orden**; el cuarto valida tablas, datos y rutinas, registra un pedido de prueba por $7.300 y luego lo elimina:
+Compose crea la base vacía `5to_McKingYa`. Para esta alternativa, aplica los scripts **en este orden**; el cuarto valida tablas, datos y rutinas, registra un pedido de prueba por $7.300 y luego lo elimina:
 
 ```bash
 for script in \
@@ -82,7 +90,7 @@ for script in \
   scriptsBD/04_verificar.sql
 do
   docker compose exec -T mysql \
-    sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" mckingya' < "$script"
+    sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" 5to_McKingYa' < "$script"
 done
 ```
 
@@ -97,20 +105,20 @@ Después de aplicar y verificar los scripts, generar el respaldo en la raíz:
 ```bash
 mkdir -p backups
 docker compose exec -T mysql sh -c \
-  'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --routines --triggers --no-tablespaces mckingya' \
-  > backups/mckingya_etapa1.sql
+  'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --routines --triggers --no-tablespaces 5to_McKingYa' \
+  > backups/5to_McKingYa_etapa1.sql
 ```
 
 `--routines` incluye los procedimientos almacenados. Para probar la restauración en una segunda base descartable:
 
 ```bash
 docker compose exec -T mysql sh -c \
-  'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE mckingya_restauracion CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"'
+  'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE 5to_McKingYa_restauracion CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"'
 docker compose exec -T mysql \
-  sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" mckingya_restauracion' \
-  < backups/mckingya_etapa1.sql
+  sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" 5to_McKingYa_restauracion' \
+  < backups/5to_McKingYa_etapa1.sql
 docker compose exec -T mysql sh -c \
-  'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" mckingya_restauracion -e "SHOW TABLES; SHOW PROCEDURE STATUS;"'
+  'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" 5to_McKingYa_restauracion -e "SHOW TABLES; SHOW PROCEDURE STATUS;"'
 ```
 
 El respaldo se genera sin fijar el nombre de la base de destino, por lo que también se puede restaurar con `mysql` en otra base vacía. Para empezar de nuevo, elimina únicamente el volumen local de esta base con `docker compose down -v` y vuelve a ejecutar los pasos de preparación.
